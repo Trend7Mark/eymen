@@ -2,325 +2,167 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ===================== Görsel tema: "Sıcak ve sakin" =====================
-   Uygulamanın tüm bileşenleri Tailwind renk adlarını (slate, blue, indigo, sky) kullanır.
-   Bu adların değerleri burada değiştirilerek tüm ekranlar tek yerden yeniden boyanır:
-   slate → sıcak krem/kahve nötrler, blue → teal (ana renk), indigo/sky → sakin deniz mavisi. */
-@theme {
+/* ReHa Takip — mobil uygulama tasarım sistemi ("Sıcak ve sakin")
+   Renkler değişkenlerle tanımlanır; koyu modda .dark altında yeniden atanır. */
+
+:root {
+  --canvas: #f8f4ed;
+  --card: #ffffff;
+  --card-2: #f3ede3;
+  --ink: #2b2521;
+  --ink-2: #5c534b;
+  --muted: #8c8176;
+  --line: #ebe3d7;
+  --primary: #127a6e;
+  --primary-ink: #ffffff;
+  --primary-soft: #e1f3ee;
+  --primary-strong: #0c5d54;
+  --peach: #e08a3c;
+  --peach-soft: #fcebd8;
+  --rose: #d9534f;
+  --rose-soft: #fbe3e1;
+  --lilac: #7a6cc7;
+  --lilac-soft: #ece9fb;
+  --sky: #3d8fb8;
+  --sky-soft: #e0f0f8;
+  --sun: #e5a823;
+  --sun-soft: #fbf0cf;
+  --shadow: 0 1px 2px rgb(60 40 20 / 0.05), 0 6px 20px rgb(60 40 20 / 0.06);
+}
+
+.dark {
+  --canvas: #14110f;
+  --card: #1f1a17;
+  --card-2: #29231f;
+  --ink: #f3ede6;
+  --ink-2: #cfc4b8;
+  --muted: #9b8f83;
+  --line: #352e29;
+  --primary: #3fb3a3;
+  --primary-ink: #08221f;
+  --primary-soft: #173733;
+  --primary-strong: #6fd0c2;
+  --peach: #f0a35f;
+  --peach-soft: #3a2a1b;
+  --rose: #ef7b77;
+  --rose-soft: #3d2120;
+  --lilac: #a99cf0;
+  --lilac-soft: #2a2540;
+  --sky: #6cb6dc;
+  --sky-soft: #1b2f3a;
+  --sun: #f2c14e;
+  --sun-soft: #3a3018;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+@theme inline {
   --font-sans: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  /* Sıcak nötrler (zemin, metin, çerçeveler; koyu modda sıcak kahve) */
-  --color-slate-50: #faf7f2;
-  --color-slate-100: #f3ede4;
-  --color-slate-200: #e8dfd2;
-  --color-slate-300: #d5c9b8;
-  --color-slate-400: #a99b89;
-  --color-slate-500: #7f7366;
-  --color-slate-600: #61574d;
-  --color-slate-700: #4a423a;
-  --color-slate-800: #312c27;
-  --color-slate-900: #221e1b;
-  --color-slate-950: #161311;
-
-  /* Ana renk: yumuşak teal */
-  --color-blue-50: #effaf7;
-  --color-blue-100: #d4f1ea;
-  --color-blue-200: #aae2d6;
-  --color-blue-300: #76cbbd;
-  --color-blue-400: #43ae9f;
-  --color-blue-500: #239384;
-  --color-blue-600: #137a6e;
-  --color-blue-700: #11635b;
-  --color-blue-800: #12504a;
-  --color-blue-900: #12413d;
-  --color-blue-950: #072724;
-
-  /* İkincil: sakin deniz mavisi (haftalık görünüm, istatistik geçişleri) */
-  --color-indigo-50: #eff6f8;
-  --color-indigo-100: #d7e9ef;
-  --color-indigo-200: #b0d3df;
-  --color-indigo-300: #80b6c9;
-  --color-indigo-400: #5596ae;
-  --color-indigo-500: #3b7b94;
-  --color-indigo-600: #2f657b;
-  --color-indigo-700: #295266;
-  --color-indigo-800: #264555;
-  --color-indigo-900: #233a48;
-  --color-indigo-950: #142430;
-
-  --color-sky-50: #f0f8fa;
-  --color-sky-100: #dbeff3;
-  --color-sky-200: #bce0e8;
-  --color-sky-300: #8ecad7;
-  --color-sky-400: #5badc0;
-  --color-sky-500: #3e92a7;
-  --color-sky-600: #33778b;
-  --color-sky-700: #2e6172;
-  --color-sky-800: #2c515f;
-  --color-sky-900: #294451;
-  --color-sky-950: #182c36;
-
-  /* Daha yuvarlak köşeler */
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.375rem;
-  --radius-3xl: 1.875rem;
-
-  /* Yumuşak, sıcak gölgeler */
-  --shadow-2xs: 0 1px 2px rgb(74 52 30 / 0.04);
-  --shadow-xs: 0 1px 3px rgb(74 52 30 / 0.06), 0 1px 2px rgb(74 52 30 / 0.04);
-  --shadow-sm: 0 2px 8px rgb(74 52 30 / 0.07);
-  --shadow-md: 0 6px 18px rgb(74 52 30 / 0.08);
-  --shadow-lg: 0 12px 28px rgb(74 52 30 / 0.10);
-  --shadow-xl: 0 18px 40px rgb(74 52 30 / 0.12);
-  --shadow-2xl: 0 24px 56px rgb(74 52 30 / 0.16);
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-strong: var(--primary-strong);
+  --color-peach: var(--peach);
+  --color-peach-soft: var(--peach-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+  --color-lilac: var(--lilac);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-sun: var(--sun);
+  --color-sun-soft: var(--sun-soft);
+  --shadow-card: var(--shadow);
 }
 
-body {
-  font-family: var(--font-sans);
-  background: var(--color-slate-50);
-}
-
-/* Global Anti-Overflow Rules */
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
-html, body {
-  overflow-x: hidden;
-  max-width: 100vw;
-  width: 100%;
-}
-
-/* Mobile date input overflow prevention */
-input[type="date"] {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-}
-
-/* ===================== Mobil uygulama görünümü ===================== */
-
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  background: var(--canvas);
 }
 
 body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--canvas);
+  color: var(--ink);
   overscroll-behavior-y: none;
+  overflow-x: hidden;
 }
 
-/* Ana ekrandan açılınca (uygulama modu) metin seçimi ve uzun basma menüsü uygulama gibi davransın */
+/* Uygulama olarak açılınca uzun basma menüsü ve metin seçimi kapansın */
 @media (display-mode: standalone) {
   body {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
   }
-  input,
-  textarea,
-  select,
-  [contenteditable] {
+  input, textarea, select {
     -webkit-user-select: text;
     user-select: text;
   }
 }
 
-/* Açık bir pencere varken arkadaki sayfa kaymasın */
-body:has(.sheet-overlay) {
+/* iPhone'da kutuya dokununca ekran büyümesin */
+input, select, textarea {
+  font-size: 16px;
+  font-family: inherit;
+}
+
+input[type='date'], input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+}
+
+body:has(.sheet-open) {
   overflow: hidden;
 }
 
-@keyframes sheet-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes toast-in {
+  from { transform: translateY(-12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes screen-in {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
-@media (max-width: 639px) {
-  /* iPhone'da kutuya dokununca ekranın büyümesini engelle (16px altı yazı büyütmeye yol açar) */
-  input,
-  select,
-  textarea {
-    font-size: 16px !important;
-  }
-
-  /* Pencereler telefonda alttan açılan panel olarak görünür */
-  .sheet-overlay {
-    align-items: flex-end !important;
-    justify-content: stretch !important;
-    padding: 0 !important;
-  }
-
-  .sheet-panel {
-    position: relative;
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: calc(100dvh - env(safe-area-inset-top) - 12px) !important;
-    border-radius: 24px 24px 0 0 !important;
-    border-bottom-width: 0 !important;
-    padding-bottom: env(safe-area-inset-bottom);
-    animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1);
-  }
-
-  /* Panelin üstündeki tutma çizgisi */
-  .sheet-panel::before {
-    content: '';
-    position: absolute;
-    top: 6px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 40px;
-    height: 4px;
-    border-radius: 9999px;
-    background: rgba(148, 163, 184, 0.7);
-    z-index: 10;
-    pointer-events: none;
-  }
-}
+.anim-sheet { animation: sheet-in 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.anim-fade { animation: fade-in 0.2s ease-out; }
+.anim-toast { animation: toast-in 0.25s ease-out; }
+.anim-screen { animation: screen-in 0.22s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet-panel {
-    animation: none !important;
-  }
+  .anim-sheet, .anim-fade, .anim-toast, .anim-screen { animation: none; }
 }
 
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* Yazdırma: sadece rapor sayfası basılır */
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 4mm;
-  }
-
-  /* Reset document for clean printing */
-  html, body {
-    background: #ffffff !important;
-    color: #000000 !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 100% !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    font-size: 11px !important;
-    line-height: 1.2 !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  /* Hide app background elements */
-  .print\:hidden, .no-print, header, nav, #root > div > div:first-child {
-    display: none !important;
-  }
-
-  /* Make print modal overlay take over the entire print document */
-  .print-modal-overlay {
-    position: static !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: visible !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 100% !important;
-    max-height: none !important;
-    inset: auto !important;
-    display: block !important;
-  }
-
-  .print-modal-content {
-    box-shadow: none !important;
-    border: none !important;
-    border-radius: 0 !important;
-    max-width: 100% !important;
-    width: 100% !important;
-    max-height: none !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    display: block !important;
-    page-break-inside: auto !important;
-    break-inside: auto !important;
-  }
-
-  .print-scroll-container {
-    overflow: visible !important;
-    height: auto !important;
-    max-height: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: transparent !important;
-    display: block !important;
-  }
-
-  .print-page-area {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 100% !important;
-    height: auto !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
-    background: #ffffff !important;
-    color: #000000 !important;
-    font-size: 11px !important;
-    line-height: 1.2 !important;
-    overflow: visible !important;
-    display: block !important;
-    page-break-inside: auto !important;
-    break-inside: auto !important;
-  }
-
-  .print-page-area table {
-    width: 100% !important;
-    table-layout: fixed !important;
-    font-size: 11px !important;
-    border-collapse: collapse !important;
-    page-break-inside: auto !important;
-    break-inside: auto !important;
-  }
-
-  .print-page-area thead {
-    display: table-header-group !important;
-  }
-
-  .print-page-area thead tr {
-    height: 30px !important;
-    max-height: 30px !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
-
-  .print-page-area tbody {
-    display: table-row-group !important;
-  }
-
-  .print-page-area th, .print-page-area td {
-    padding: 0 8px !important;
-    font-size: 11px !important;
-    line-height: 30px !important;
-    height: 30px !important;
-    max-height: 30px !important;
-    vertical-align: middle !important;
-    text-align: left !important;
-  }
-
-  .print-page-area tr {
-    height: 30px !important;
-    max-height: 30px !important;
-    vertical-align: middle !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
 }
-
+.print-only { display: none; }
