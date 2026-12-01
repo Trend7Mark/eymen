@@ -30,12 +30,20 @@ export const ProgramCard: React.FC<ProgramCardProps> = ({
   const raporluHoursWeekly = raporluTemplates.reduce((acc, t) => acc + t.durationMinutes / 60, 0);
   const ozelHoursWeekly = ozelTemplates.reduce((acc, t) => acc + t.durationMinutes / 60, 0);
   const totalWeeklyHours = raporluHoursWeekly + ozelHoursWeekly;
+  // 3.333333 saat yerine "3 saat 20 dk" gibi okunur gösterim
+  const formatHours = (hours: number) => {
+    const totalMin = Math.round(hours * 60);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (h === 0) return `${m} dk`;
+    return m === 0 ? `${h} saat` : `${h} saat ${m} dk`;
+  };
 
   const raporluDaysText = raporluTemplates
     .map((t) => `${DAY_NAMES_TR[t.dayOfWeek]} ${t.startTime}`)
     .join(' ve ');
 
-  const ozelDaysText = `${ozelHoursWeekly} saat/hafta (${ozelTemplates.length} seans)`;
+  const ozelDaysText = `${formatHours(ozelHoursWeekly)}/hafta (${ozelTemplates.length} seans)`;
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-4 sm:p-5 mb-4 sm:mb-6 transition-all max-w-full overflow-hidden">
@@ -80,7 +88,7 @@ export const ProgramCard: React.FC<ProgramCardProps> = ({
 
           <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
             <span className="font-bold text-slate-700 dark:text-slate-300">Toplam Haftalık Saat:</span>
-            <span className="font-extrabold text-blue-600 dark:text-blue-400">{totalWeeklyHours} saat</span>
+            <span className="font-extrabold text-blue-600 dark:text-blue-400">{formatHours(totalWeeklyHours)}</span>
           </div>
         </div>
 

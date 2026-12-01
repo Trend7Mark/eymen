@@ -29,6 +29,8 @@ import { MonthlyPaymentModal } from './components/MonthlyPaymentModal';
 import { PaymentHistoryModal } from './components/PaymentHistoryModal';
 import { ParentAuthGate } from './components/ParentAuthGate';
 import { ParentAuthModal } from './components/ParentAuthModal';
+import { MobileTopBar, MobileTabBar } from './components/MobileNav';
+import { InstallPrompt } from './components/InstallPrompt';
 import { AttendanceStatsModal } from './components/AttendanceStatsModal';
 import { MonthlyPaymentRecord } from './types';
 import { getMakeupPoolSessions, MakeupPoolItem } from './utils/dateUtils';
@@ -625,8 +627,20 @@ export default function App() {
 
   return (
     <div className={`min-h-screen w-full overflow-x-hidden ${darkMode ? 'dark' : ''} bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200`}>
-      <div className="max-w-6xl mx-auto p-3 sm:p-6 lg:p-8 overflow-x-hidden print:hidden">
-        {/* Header with Navigation Tabs */}
+      <div className="max-w-6xl mx-auto px-3 pt-0 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:px-6 md:p-6 lg:p-8 overflow-x-hidden print:hidden">
+        {/* Telefon: uygulama üst çubuğu */}
+        <MobileTopBar
+          childName={config.childName}
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode(!darkMode)}
+          isParentAuthenticated={isParentAuthenticated}
+          onParentLogout={handleParentLogout}
+        />
+
+        <InstallPrompt />
+
+        {/* Bilgisayar: başlık ve sekmeler */}
+        <div className="hidden md:block">
         <Header
           childName={config.childName}
           darkMode={darkMode}
@@ -649,6 +663,7 @@ export default function App() {
           }}
           onOpenStats={() => setIsStatsOpen(true)}
         />
+        </div>
 
         {/* Tab 1: Seans Takvimi (Anasayfa) */}
         {activeTab === 'calendar' && (
@@ -669,10 +684,10 @@ export default function App() {
 
             {/* View Switcher & Month Navigation Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2 sm:p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <div className="flex items-center gap-1.5">
+              <div className="grid grid-cols-2 sm:flex items-center gap-1.5">
                 <button
                   onClick={() => setViewMode('month')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                     viewMode === 'month'
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -683,7 +698,7 @@ export default function App() {
 
                 <button
                   onClick={() => setViewMode('week')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                     viewMode === 'week'
                       ? 'bg-indigo-600 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -792,7 +807,7 @@ export default function App() {
           ) : (
             <div className="space-y-4 sm:space-y-6">
               {/* Parent Auth Active Notification Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-2xl px-4 py-3 text-xs text-emerald-900 dark:text-emerald-200 shadow-2xs">
+              <div className="hidden md:flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-2xl px-4 py-3 text-xs text-emerald-900 dark:text-emerald-200 shadow-2xs">
                 <div className="flex items-center gap-2.5">
                   <span className="text-lg">👨‍👩‍👦</span>
                   <div>
@@ -836,6 +851,31 @@ export default function App() {
           )
         )}
       </div>
+
+      {/* Telefon: alt sekme çubuğu */}
+      <MobileTabBar
+        activeTab={activeTab}
+        isParentAuthenticated={isParentAuthenticated}
+        onSelectCalendar={() => {
+          setActiveTab('calendar');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onSelectReports={() => {
+          if (!isParentAuthenticated) {
+            requireParentAuth(() => setActiveTab('reports'), 'Hesaplama ve Raporlama');
+            return;
+          }
+          setActiveTab('reports');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenStats={() => setIsStatsOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenParentLogin={() => {
+          setAuthActionTitle('');
+          setPendingAuthCallback(null);
+          setIsAuthModalOpen(true);
+        }}
+      />
 
       {/* Day Detail Modal */}
       {selectedDayModal && (

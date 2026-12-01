@@ -69,7 +69,7 @@ if (IS_PREVIEW && typeof document !== 'undefined') {
       'ÖNİZLEME SÜRÜMÜ — örnek verilerle çalışır. Girdikleriniz sadece bu tarayıcıda kalır, gerçek siteye gitmez. Ebeveyn girişinde herhangi bir kullanıcı adı ve şifre kabul edilir.';
     bar.setAttribute(
       'style',
-      'position:sticky;top:0;z-index:9999;background:#fef3c7;color:#78350f;border-bottom:1px solid #f59e0b;' +
+      'position:relative;z-index:30;background:#fef3c7;color:#78350f;border-bottom:1px solid #f59e0b;' +
         'font:600 12px/1.4 system-ui,sans-serif;padding:8px 12px;text-align:center'
     );
     document.body.prepend(bar);

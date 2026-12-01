@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface AppLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -23,6 +23,8 @@ export const AppLogo: React.FC<AppLogoProps> = ({
   };
 
   const { px, textSize, subSize } = sizeMap[size];
+  // Sayfada birden fazla logo olduğunda çizim kimlikleri çakışmasın
+  const uid = useId().replace(/:/g, '');
 
   // Autism Awareness Puzzle Piece + Joyful Child Figure Vector
   const renderIconSvg = () => (
@@ -34,27 +36,27 @@ export const AppLogo: React.FC<AppLogoProps> = ({
     >
       <defs>
         {/* Background gradient */}
-        <linearGradient id="puzzleBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`puzzleBgGrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#1E40AF" />
           <stop offset="50%" stopColor="#2563EB" />
           <stop offset="100%" stopColor="#3B82F6" />
         </linearGradient>
 
         {/* Puzzle piece gradient (Cyan to Emerald) */}
-        <linearGradient id="puzzlePieceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`puzzlePieceGrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#38BDF8" />
           <stop offset="100%" stopColor="#0284C7" />
         </linearGradient>
 
         {/* Child golden warmth gradient */}
-        <linearGradient id="childGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`childGoldGrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FEF08A" />
           <stop offset="50%" stopColor="#FBBF24" />
           <stop offset="100%" stopColor="#F59E0B" />
         </linearGradient>
 
         {/* Soft shadow for depth */}
-        <filter id="puzzleShadow" x="-10%" y="-10%" width="120%" height="120%">
+        <filter id={`puzzleShadow-${uid}`} x="-10%" y="-10%" width="120%" height="120%">
           <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#0F172A" floodOpacity="0.25" />
         </filter>
       </defs>
@@ -62,7 +64,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
       {/* 1. Base Squircle Badge */}
       {variant === 'badge' && (
         <>
-          <rect width="100" height="100" rx="26" fill="url(#puzzleBgGrad)" />
+          <rect width="100" height="100" rx="26" fill={`url(#puzzleBgGrad-${uid})`} />
           <rect
             x="1"
             y="1"
@@ -77,7 +79,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
 
       {/* 2. Autism Awareness Puzzle Piece Shape (Smooth rounded modern jigsaw piece) */}
       {/* Centered with top tab and right tab, left indentation and bottom indentation */}
-      <g transform="translate(15, 15) scale(0.70)" filter="url(#puzzleShadow)">
+      <g transform="translate(15, 15) scale(0.70)" filter={`url(#puzzleShadow-${uid})`}>
         {/* Puzzle Piece Body in crisp clean white / soft translucent backdrop */}
         <path
           d="
@@ -141,7 +143,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
 
         {/* 3. Joyful Child Figure Standing & Reaching with Open Arms */}
         {/* Child Head (Bright Golden Sun of Potential & Happiness) */}
-        <circle cx="50" cy="34" r="8" fill="url(#childGoldGrad)" />
+        <circle cx="50" cy="34" r="8" fill={`url(#childGoldGrad-${uid})`} />
 
         {/* Sparkle of Hope in Child's Crown */}
         <circle cx="52" cy="32" r="2.5" fill="#FFFFFF" />

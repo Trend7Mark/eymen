@@ -24,6 +24,95 @@ input[type="date"] {
   appearance: none;
 }
 
+/* ===================== Mobil uygulama görünümü ===================== */
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+/* Ana ekrandan açılınca (uygulama modu) metin seçimi ve uzun basma menüsü uygulama gibi davransın */
+@media (display-mode: standalone) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input,
+  textarea,
+  select,
+  [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* Açık bir pencere varken arkadaki sayfa kaymasın */
+body:has(.sheet-overlay) {
+  overflow: hidden;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 639px) {
+  /* iPhone'da kutuya dokununca ekranın büyümesini engelle (16px altı yazı büyütmeye yol açar) */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Pencereler telefonda alttan açılan panel olarak görünür */
+  .sheet-overlay {
+    align-items: flex-end !important;
+    justify-content: stretch !important;
+    padding: 0 !important;
+  }
+
+  .sheet-panel {
+    position: relative;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 12px) !important;
+    border-radius: 24px 24px 0 0 !important;
+    border-bottom-width: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  /* Panelin üstündeki tutma çizgisi */
+  .sheet-panel::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(148, 163, 184, 0.7);
+    z-index: 10;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-panel {
+    animation: none !important;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;
