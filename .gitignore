@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Kişisel veriler depoya girmesin (sadece yükleme paketine eklenir)
+public/api/seed.php
+dist-preview/
+public/api/config.php

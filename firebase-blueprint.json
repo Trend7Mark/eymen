@@ -1,0 +1,30 @@
+{
+  "entities": {
+    "config/main": {
+      "title": "Program Config",
+      "description": "Global program configuration for rehabilitation schedule",
+      "type": "document",
+      "fields": {
+        "childName": { "type": "string", "description": "Child name" },
+        "sessionFee": { "type": "number", "description": "Fee per private session in TL" },
+        "workingDays": { "type": "array", "items": { "type": "number" }, "description": "Working days of week (0=Sun)" },
+        "offDays": { "type": "array", "items": { "type": "number" }, "description": "Off days of week" },
+        "templates": { "type": "array", "items": { "type": "string" }, "description": "Session templates" },
+        "updatedAt": { "type": "string", "description": "Last updated ISO string" }
+      }
+    },
+    "overrides/{dateStr}": {
+      "title": "Day Override",
+      "description": "Daily override data for a specific date",
+      "type": "document",
+      "fields": {
+        "dateStr": { "type": "string", "description": "Date string YYYY-MM-DD" },
+        "isCustomOff": { "type": "boolean", "description": "Is day off" },
+        "isCustomOffReason": { "type": "string", "description": "Reason for off day" },
+        "sessions": { "type": "array", "items": { "type": "string" }, "description": "Sessions list" },
+        "note": { "type": "string", "description": "Notes for day" },
+        "updatedAt": { "type": "string", "description": "Last updated ISO string" }
+      }
+    }
+  }
+}

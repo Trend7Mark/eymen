@@ -1,0 +1,6 @@
+{
+  "name": "ReHa Takip",
+  "description": "ReHa Takip - Çocuğunuzun rehabilitasyon merkezi seanslarını, raporlu ve özel ücretli seans takvimini, telafi derslerini, devam durumunu ve aylık ücret hesaplamalarını takip eden sistem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
