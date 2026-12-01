@@ -2,6 +2,85 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ===================== Görsel tema: "Sıcak ve sakin" =====================
+   Uygulamanın tüm bileşenleri Tailwind renk adlarını (slate, blue, indigo, sky) kullanır.
+   Bu adların değerleri burada değiştirilerek tüm ekranlar tek yerden yeniden boyanır:
+   slate → sıcak krem/kahve nötrler, blue → teal (ana renk), indigo/sky → sakin deniz mavisi. */
+@theme {
+  --font-sans: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Sıcak nötrler (zemin, metin, çerçeveler; koyu modda sıcak kahve) */
+  --color-slate-50: #faf7f2;
+  --color-slate-100: #f3ede4;
+  --color-slate-200: #e8dfd2;
+  --color-slate-300: #d5c9b8;
+  --color-slate-400: #a99b89;
+  --color-slate-500: #7f7366;
+  --color-slate-600: #61574d;
+  --color-slate-700: #4a423a;
+  --color-slate-800: #312c27;
+  --color-slate-900: #221e1b;
+  --color-slate-950: #161311;
+
+  /* Ana renk: yumuşak teal */
+  --color-blue-50: #effaf7;
+  --color-blue-100: #d4f1ea;
+  --color-blue-200: #aae2d6;
+  --color-blue-300: #76cbbd;
+  --color-blue-400: #43ae9f;
+  --color-blue-500: #239384;
+  --color-blue-600: #137a6e;
+  --color-blue-700: #11635b;
+  --color-blue-800: #12504a;
+  --color-blue-900: #12413d;
+  --color-blue-950: #072724;
+
+  /* İkincil: sakin deniz mavisi (haftalık görünüm, istatistik geçişleri) */
+  --color-indigo-50: #eff6f8;
+  --color-indigo-100: #d7e9ef;
+  --color-indigo-200: #b0d3df;
+  --color-indigo-300: #80b6c9;
+  --color-indigo-400: #5596ae;
+  --color-indigo-500: #3b7b94;
+  --color-indigo-600: #2f657b;
+  --color-indigo-700: #295266;
+  --color-indigo-800: #264555;
+  --color-indigo-900: #233a48;
+  --color-indigo-950: #142430;
+
+  --color-sky-50: #f0f8fa;
+  --color-sky-100: #dbeff3;
+  --color-sky-200: #bce0e8;
+  --color-sky-300: #8ecad7;
+  --color-sky-400: #5badc0;
+  --color-sky-500: #3e92a7;
+  --color-sky-600: #33778b;
+  --color-sky-700: #2e6172;
+  --color-sky-800: #2c515f;
+  --color-sky-900: #294451;
+  --color-sky-950: #182c36;
+
+  /* Daha yuvarlak köşeler */
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.875rem;
+
+  /* Yumuşak, sıcak gölgeler */
+  --shadow-2xs: 0 1px 2px rgb(74 52 30 / 0.04);
+  --shadow-xs: 0 1px 3px rgb(74 52 30 / 0.06), 0 1px 2px rgb(74 52 30 / 0.04);
+  --shadow-sm: 0 2px 8px rgb(74 52 30 / 0.07);
+  --shadow-md: 0 6px 18px rgb(74 52 30 / 0.08);
+  --shadow-lg: 0 12px 28px rgb(74 52 30 / 0.10);
+  --shadow-xl: 0 18px 40px rgb(74 52 30 / 0.12);
+  --shadow-2xl: 0 24px 56px rgb(74 52 30 / 0.16);
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-slate-50);
+}
+
 /* Global Anti-Overflow Rules */
 *, *::before, *::after {
   box-sizing: border-box;

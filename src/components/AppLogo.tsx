@@ -37,9 +37,9 @@ export const AppLogo: React.FC<AppLogoProps> = ({
       <defs>
         {/* Background gradient */}
         <linearGradient id={`puzzleBgGrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#1E40AF" />
-          <stop offset="50%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#3B82F6" />
+          <stop offset="0%" stopColor="#11635B" />
+          <stop offset="50%" stopColor="#137A6E" />
+          <stop offset="100%" stopColor="#43AE9F" />
         </linearGradient>
 
         {/* Puzzle piece gradient (Cyan to Emerald) */}
@@ -57,7 +57,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
 
         {/* Soft shadow for depth */}
         <filter id={`puzzleShadow-${uid}`} x="-10%" y="-10%" width="120%" height="120%">
-          <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#0F172A" floodOpacity="0.25" />
+          <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#2E2118" floodOpacity="0.25" />
         </filter>
       </defs>
 
@@ -152,7 +152,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
         {/* Arms (Curved embracing upward reach) */}
         <path
           d="M 32 40 C 37 49, 44 51, 50 51 C 56 51, 63 49, 68 40"
-          stroke="#2563EB"
+          stroke="#137A6E"
           strokeWidth="5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -161,7 +161,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
         {/* Torso */}
         <path
           d="M 50 49 V 63"
-          stroke="#2563EB"
+          stroke="#137A6E"
           strokeWidth="5.5"
           strokeLinecap="round"
         />
@@ -169,7 +169,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
         {/* Legs (Active, joyful stance) */}
         <path
           d="M 42 75 L 50 63 L 58 75"
-          stroke="#2563EB"
+          stroke="#137A6E"
           strokeWidth="4.5"
           strokeLinecap="round"
           strokeLinejoin="round"
