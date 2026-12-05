@@ -14,7 +14,6 @@ export const ParentAuthGate: React.FC<ParentAuthGateProps> = ({
   onCancel,
   childName,
 }) => {
-  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -25,16 +24,15 @@ export const ParentAuthGate: React.FC<ParentAuthGateProps> = ({
     setError('');
     setIsSubmitting(true);
 
-    const trimmedUser = username.trim();
     const trimmedPass = password.trim();
 
     // Kullanıcı adı ve şifre sunucuda (api/index.php) doğrulanır
     try {
-      await parentLogin(trimmedUser, trimmedPass);
+      await parentLogin('veli', trimmedPass);
 
       onSuccess();
     } catch (err: any) {
-      setError(err?.message || 'Kullanıcı adı veya şifre hatalı. Lütfen bilgilerinizi kontrol ediniz.');
+      setError(err?.message || 'Şifre hatalı. Lütfen tekrar deneyiniz.');
       setIsSubmitting(false);
     }
   };
@@ -65,28 +63,8 @@ export const ParentAuthGate: React.FC<ParentAuthGateProps> = ({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Kullanıcı Adı
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <User className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => {
-                  setUsername(e.target.value);
-                  if (error) setError('');
-                }}
-                placeholder="Kullanıcı adı"
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-medium"
-                required
-              />
-            </div>
-          </div>
+          {/* Sadece şifre sorulur; tarayıcının şifreyi hatırlayabilmesi için gizli kullanıcı adı alanı */}
+          <input type="text" name="username" autoComplete="username" value="veli" readOnly hidden />
 
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">

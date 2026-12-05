@@ -21,8 +21,10 @@ if (is_file(__DIR__ . '/config.php')) {
 if (!defined('LOGIN_KEY')) {
     define('LOGIN_KEY', '');
 }
-if (!defined('PARENT_USERNAME') || !defined('PARENT_PASSWORD_HASH')) {
+if (!defined('PARENT_USERNAME')) {
     define('PARENT_USERNAME', '');
+}
+if (!defined('PARENT_PASSWORD_HASH')) {
     define('PARENT_PASSWORD_HASH', '');
 }
 

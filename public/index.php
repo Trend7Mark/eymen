@@ -2,10 +2,9 @@
 /**
  * ReHa Takip - sayfa kapısı.
  *
- * Uygulama sayfası (index.html) sadece şu durumlarda gönderilir:
- *  - Bu cihazda geçerli bir oturum varsa (giriş 180 gün hatırlanır), ya da
- *  - Adres gizli giriş kodunu içeriyorsa: index.php?giris=GIZLI_KOD (ilk giriş için).
- * Diğer herkes "404 Sayfa bulunamadı" görür; uygulamanın varlığı bile belli olmaz.
+ * Uygulama sayfasını gönderir. Giriş yapılmamış cihazda uygulama sadece şifre ekranını gösterir;
+ * veriler sunucuda (api/index.php) giriş yapılmadan hiçbir şekilde verilmez.
+ * Arama motorları sayfayı listelemez (noindex).
  */
 
 declare(strict_types=1);
@@ -23,17 +22,6 @@ function show_not_found(): void
     header('Cache-Control: no-store');
     echo "<!DOCTYPE html>\n<html><head><title>404 Not Found</title></head><body>\n<h1>Not Found</h1>\n<p>The requested URL was not found on this server.</p>\n</body></html>\n";
     exit;
-}
-
-$dataDir = pick_data_dir();
-$hasSession = is_dir($dataDir) && current_session($dataDir) !== null;
-
-$key = $_GET['giris'] ?? '';
-$hasKey = is_string($key) && LOGIN_KEY !== '' && hash_equals(LOGIN_KEY, $key);
-
-if (!$hasSession && !$hasKey) {
-    usleep(200000);
-    show_not_found();
 }
 
 $page = __DIR__ . '/index.html';

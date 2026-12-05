@@ -48,15 +48,15 @@ with_lock($DATA_DIR, function () use ($action, $method, $body, $DATA_DIR) {
         case 'login':
             if ($method !== 'POST') fail(405, 'method', 'POST gerekli.');
             check_lockout($DATA_DIR);
-            $user = is_string($body['username'] ?? null) ? mb_strtolower(trim($body['username'])) : '';
+            // Sadece şifre sorulur (kullanıcı adı yok)
             $pass = is_string($body['password'] ?? null) ? $body['password'] : '';
-            if (PARENT_USERNAME === '' || PARENT_PASSWORD_HASH === '') {
-                fail(500, 'not_configured', 'Ebeveyn girişi ayarlanmamış: api/config.php dosyası eksik.');
+            if (PARENT_PASSWORD_HASH === '') {
+                fail(500, 'not_configured', 'Giriş ayarlanmamış: api/config.php dosyası eksik.');
             }
-            if (!hash_equals(PARENT_USERNAME, $user) || !password_verify($pass, PARENT_PASSWORD_HASH)) {
+            if (!password_verify($pass, PARENT_PASSWORD_HASH)) {
                 record_attempt($DATA_DIR, false);
                 usleep(600000);
-                fail(401, 'wrong_password', 'Kullanıcı adı veya şifre hatalı. Lütfen bilgilerinizi kontrol ediniz.');
+                fail(401, 'wrong_password', 'Şifre hatalı. Lütfen tekrar deneyiniz.');
             }
             record_attempt($DATA_DIR, true);
             create_session($DATA_DIR);
