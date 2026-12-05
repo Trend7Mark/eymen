@@ -34,13 +34,12 @@ import { InstallPrompt } from './components/InstallPrompt';
 import { AttendanceStatsModal } from './components/AttendanceStatsModal';
 import { MonthlyPaymentRecord } from './types';
 import { getMakeupPoolSessions, MakeupPoolItem } from './utils/dateUtils';
-import { db, safeSetDoc, doc, onSnapshot, collection, parentLogout } from './lib/database';
+import { db, safeSetDoc, doc, onSnapshot, collection, parentLogout, checkAuth, onAuthLost } from './lib/database';
 
 const CONFIG_STORAGE_KEY = 'rehab_tracker_config_v2';
 const OVERRIDES_STORAGE_KEY = 'rehab_tracker_overrides_v2';
 const MONTHLY_PAYMENTS_STORAGE_KEY = 'rehab_tracker_monthly_payments_v2';
 const DARK_MODE_KEY = 'rehab_tracker_darkmode';
-const PARENT_AUTH_STORAGE_KEY = 'rehab_parent_auth_v1';
 
 export default function App() {
   // 1. Program Config State
@@ -121,24 +120,34 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'calendar' | 'reports'>('calendar');
 
   // 8. Parent Authentication State & Action Interceptor
-  const [isParentAuthenticated, setIsParentAuthenticated] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem(PARENT_AUTH_STORAGE_KEY) === 'true';
-    } catch (e) {
-      return false;
-    }
-  });
+  // Giriş durumu sunucudaki oturumdan okunur: her cihazda bir kez giriş yapılır, 6 ay hatırlanır.
+  // null = kontrol ediliyor
+  const [authState, setAuthState] = useState<boolean | null>(null);
+  const isParentAuthenticated = authState === true;
+  const setIsParentAuthenticated = (v: boolean) => setAuthState(v);
+  useEffect(() => {
+    checkAuth().then((ok) => {
+      if (ok === null) {
+        // İnternet yok: bu cihazda daha önce giriş yapılmışsa son kayıtlı verilerle aç
+        let cached = false;
+        try {
+          cached = !!localStorage.getItem(OVERRIDES_STORAGE_KEY);
+        } catch {
+          cached = false;
+        }
+        setAuthState(cached);
+      } else {
+        setAuthState(ok);
+      }
+    });
+    return onAuthLost(() => setAuthState(false));
+  }, []);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authActionTitle, setAuthActionTitle] = useState<string>('');
   const [pendingAuthCallback, setPendingAuthCallback] = useState<(() => void) | null>(null);
 
   const handleParentLoginSuccess = () => {
     setIsParentAuthenticated(true);
-    try {
-      sessionStorage.setItem(PARENT_AUTH_STORAGE_KEY, 'true');
-    } catch (e) {
-      console.error(e);
-    }
   };
 
   const handleAuthModalSuccess = () => {
@@ -164,11 +173,16 @@ export default function App() {
   const handleParentLogout = () => {
     setIsParentAuthenticated(false);
     parentLogout();
+    // Kilitlenince kayıtlar bu cihazda da tutulmasın
     try {
-      sessionStorage.removeItem(PARENT_AUTH_STORAGE_KEY);
+      localStorage.removeItem(CONFIG_STORAGE_KEY);
+      localStorage.removeItem(OVERRIDES_STORAGE_KEY);
+      localStorage.removeItem(MONTHLY_PAYMENTS_STORAGE_KEY);
     } catch (e) {
       console.error(e);
     }
+    setOverrides({});
+    setMonthlyPayments({});
     setActiveTab('calendar');
     setSelectedDayModal(null);
     setIsSettingsOpen(false);
@@ -624,6 +638,22 @@ export default function App() {
     const endDateStr = `${targetPaymentMonthKey}-${String(lastDay).padStart(2, '0')}`;
     return calculateRangeSummary(startDateStr, endDateStr, config, overrides, monthlyPayments);
   }, [targetPaymentMonthKey, config, overrides, monthlyPayments]);
+
+  // Giriş yapılmadan uygulamanın hiçbir bölümü gösterilmez
+  if (authState !== true) {
+    return (
+      <div className={`min-h-screen w-full ${darkMode ? 'dark' : ''} bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans flex items-center justify-center pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]`}>
+        {authState === null ? (
+          <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
+            <div className="h-10 w-10 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+            <span className="text-sm font-semibold">Yükleniyor…</span>
+          </div>
+        ) : (
+          <ParentAuthGate childName="" onSuccess={handleParentLoginSuccess} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-screen w-full overflow-x-hidden ${darkMode ? 'dark' : ''} bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200`}>

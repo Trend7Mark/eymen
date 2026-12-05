@@ -42,8 +42,23 @@ export class ApiError extends Error {
 
 const IS_PREVIEW = (import.meta as any).env?.VITE_PREVIEW === '1';
 const PREVIEW_KEY = 'reha_onizleme_veritabani';
+const PREVIEW_AUTH_KEY = 'reha_onizleme_giris';
+
+function previewAuth(v?: boolean): boolean {
+  try {
+    if (v === true) localStorage.setItem(PREVIEW_AUTH_KEY, '1');
+    if (v === false) localStorage.removeItem(PREVIEW_AUTH_KEY);
+    return localStorage.getItem(PREVIEW_AUTH_KEY) === '1';
+  } catch {
+    return v === true;
+  }
+}
 
 function previewCall(action: string, body: any): any {
+  if (action === 'login') return { ok: true, authenticated: previewAuth(true) };
+  if (action === 'logout') return { ok: true, authenticated: previewAuth(false) };
+  if (action === 'status') return { ok: true, authenticated: previewAuth() };
+  if (!previewAuth()) return { ok: false, error: 'unauthenticated', message: 'Giriş gerekli.' };
   let store: Record<CollectionName, any> = { config: {}, overrides: {}, monthlyPayments: {} };
   try {
     store = { ...store, ...JSON.parse(localStorage.getItem(PREVIEW_KEY) || '{}') };
@@ -66,7 +81,7 @@ if (IS_PREVIEW && typeof document !== 'undefined') {
   const show = () => {
     const bar = document.createElement('div');
     bar.textContent =
-      'ÖNİZLEME SÜRÜMÜ — örnek verilerle çalışır. Girdikleriniz sadece bu tarayıcıda kalır, gerçek siteye gitmez. Ebeveyn girişinde herhangi bir kullanıcı adı ve şifre kabul edilir.';
+      'ÖNİZLEME SÜRÜMÜ — örnek verilerle çalışır. Girdikleriniz sadece bu tarayıcıda kalır, gerçek siteye gitmez. Girişte herhangi bir kullanıcı adı ve şifre kabul edilir.';
     bar.setAttribute(
       'style',
       'position:relative;z-index:30;background:#fef3c7;color:#78350f;border-bottom:1px solid #f59e0b;' +
@@ -79,7 +94,11 @@ if (IS_PREVIEW && typeof document !== 'undefined') {
 }
 
 async function call<T = any>(action: string, body?: unknown): Promise<T> {
-  if (IS_PREVIEW) return previewCall(action, body) as T;
+  if (IS_PREVIEW) {
+    const r = previewCall(action, body);
+    if (r.ok === false) throw new ApiError(r.error, r.message);
+    return r as T;
+  }
   let res: Response;
   try {
     res = await fetch(`${API_URL}?action=${action}`, {
@@ -114,6 +133,17 @@ type AllData = Record<CollectionName, any>;
 type Listener = (data: AllData) => void;
 
 const listeners = new Set<Listener>();
+const authLostListeners = new Set<() => void>();
+
+/** Sunucu "giriş gerekli" dediğinde (oturum bitti / başka cihazda kilitlendi) haber verir. */
+export function onAuthLost(cb: () => void): () => void {
+  authLostListeners.add(cb);
+  return () => authLostListeners.delete(cb);
+}
+function emitAuthLost() {
+  lastData = null;
+  authLostListeners.forEach((cb) => cb());
+}
 let lastData: AllData | null = null;
 let pendingSaves = 0;
 let timer: number | undefined;
@@ -125,7 +155,8 @@ async function load() {
     lastData = data;
     listeners.forEach((l) => l(data));
   } catch (err: any) {
-    console.warn('Veriler sunucudan alınamadı:', err?.message);
+    if (err instanceof ApiError && err.code === 'unauthenticated') emitAuthLost();
+    else console.warn('Veriler sunucudan alınamadı:', err?.message);
   }
 }
 
@@ -209,13 +240,8 @@ export async function safeSetDoc(ref: DocRef, data: any, _options?: any) {
     await call('save', { collection: ref.collection, id: ref.id, value: cleanUndefined(data) });
   } catch (err: any) {
     if (err instanceof ApiError && err.code === 'unauthenticated') {
-      window.alert('Oturum süreniz dolmuş, değişiklik kaydedilmedi. Lütfen tekrar ebeveyn girişi yapınız.');
-      try {
-        sessionStorage.removeItem('rehab_parent_auth_v1');
-      } catch {
-        // yok say
-      }
-      window.location.reload();
+      window.alert('Oturum süreniz dolmuş, değişiklik kaydedilmedi. Lütfen tekrar giriş yapınız.');
+      emitAuthLost();
     } else {
       window.alert(`Değişiklik sunucuya kaydedilemedi: ${err?.message || err}`);
     }
@@ -234,5 +260,17 @@ export async function parentLogin(username: string, password: string) {
 }
 
 export function parentLogout() {
+  lastData = null;
   return call('logout', {}).catch(() => {});
+}
+
+/** Bu cihazda geçerli bir oturum var mı? (Giriş 6 ay hatırlanır.) */
+export async function checkAuth(): Promise<boolean | null> {
+  try {
+    const r = await call<{ authenticated?: boolean }>('status');
+    return !!r.authenticated;
+  } catch (err: any) {
+    // İnternet yoksa kilitli ekran göstermek yerine son bilinen durumu kullan
+    return err instanceof ApiError && err.code === 'offline' ? null : false;
+  }
 }

@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "build:preview": "VITE_PREVIEW=1 vite build --outDir dist-preview && rm -rf dist-preview/api dist-preview/.htaccess"
+    "build:preview": "VITE_PREVIEW=1 vite build --outDir dist-preview && rm -rf dist-preview/api dist-preview/.htaccess dist-preview/index.php"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

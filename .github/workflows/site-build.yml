@@ -1,0 +1,42 @@
+name: Site paketi (site-build dalı)
+
+# Her güncellemede gerçek site için paketi derler ve "site-build" dalına koyar.
+# Sitedeki api/update.php bu daldaki paketi indirip kurar.
+# Gizli dosyalar (api/config.php, api/seed.php) depoda olmadığı için pakete de girmez.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Derle
+        run: |
+          npm install --no-audit --no-fund
+          npm run lint
+          npm run build
+          for f in index.html index.php api/index.php api/core.php api/update.php; do test -f "dist/$f" || { echo "::error::Eksik: $f"; exit 1; }; done
+          if [ -e dist/api/config.php ] || [ -e dist/api/seed.php ]; then echo "::error::Gizli dosya pakete girmiş"; exit 1; fi
+          printf '{"commit":"%s","builtAt":"%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/build-info.json
+      - name: site-build dalına gönder
+        run: |
+          cd dist
+          git init -q -b site-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Site paketi: ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site-build

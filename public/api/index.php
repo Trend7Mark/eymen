@@ -6,255 +6,17 @@
  * değilse bu klasördeki "data" klasöründe tutulur. Dosyalar ".php" uzantılı ve
  * "<?php exit; ?>" ile başladığı için tarayıcıdan açılsalar bile içerikleri görünmez.
  *
- * - Takvim (program ve günlük kayıtlar) herkese açık okunur, ödeme kayıtları sadece veliye.
- * - Tüm değişiklikler ebeveyn girişi gerektirir.
+ * - Tüm veriler (okuma ve değişiklik) giriş gerektirir; giriş her cihazda 180 gün hatırlanır.
  * - İlk çalışmada seed.php içindeki başlangıç verisi (eski Firebase kayıtları) eklenir.
  */
 
 declare(strict_types=1);
 
-// Ebeveyn girişi bilgileri config.php dosyasından okunur (bu dosya depoya konmaz,
-// sadece hostinge yüklenen pakette bulunur). Örnek: config.example.php
-if (is_file(__DIR__ . '/config.php')) {
-    require __DIR__ . '/config.php';
-}
-if (!defined('PARENT_USERNAME') || !defined('PARENT_PASSWORD_HASH')) {
-    define('PARENT_USERNAME', '');
-    define('PARENT_PASSWORD_HASH', '');
-}
-
-const DATA_PREFIX = "<?php exit; ?>\n";
-const SESSION_DAYS = 180;
-const MAX_FAILED_LOGINS = 8;
-const LOCKOUT_MINUTES = 15;
-const KEEP_DAILY_BACKUPS = 60;
-const COLLECTIONS = ['config', 'overrides', 'monthlyPayments'];
-const COOKIE_NAME = 'reha_oturum';
+require __DIR__ . '/core.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
-
-function respond(int $code, array $body): void
-{
-    http_response_code($code);
-    echo json_encode($body, JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-function fail(int $code, string $error, string $message): void
-{
-    respond($code, ['ok' => false, 'error' => $error, 'message' => $message]);
-}
-
-function pick_data_dir(): string
-{
-    $inside = __DIR__ . '/data';
-    if (is_dir($inside)) {
-        return $inside;
-    }
-    $docRoot = rtrim((string)($_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
-    if ($docRoot !== '' && is_dir($docRoot)) {
-        $outside = dirname($docRoot) . '/reha-data';
-        if (is_dir($outside) || (is_writable(dirname($docRoot)) && @mkdir($outside, 0750, true))) {
-            return $outside;
-        }
-    }
-    return $inside;
-}
-
-function ensure_data_dir(string $dir): void
-{
-    if (!is_dir($dir) && !@mkdir($dir, 0750, true)) {
-        fail(500, 'storage', 'Veri klasörü oluşturulamadı. api klasörünün yazma izni olduğundan emin olun.');
-    }
-    if (!is_dir("$dir/backups")) {
-        @mkdir("$dir/backups", 0750, true);
-    }
-    if (!file_exists("$dir/.htaccess")) {
-        @file_put_contents("$dir/.htaccess", "Require all denied\nDeny from all\n");
-    }
-    if (!file_exists("$dir/index.html")) {
-        @file_put_contents("$dir/index.html", '');
-    }
-}
-
-function read_store(string $file, $default)
-{
-    if (!file_exists($file)) {
-        return $default;
-    }
-    $raw = file_get_contents($file);
-    if ($raw === false) {
-        fail(500, 'storage', 'Veri dosyası okunamadı.');
-    }
-    if (strpos($raw, DATA_PREFIX) === 0) {
-        $raw = substr($raw, strlen(DATA_PREFIX));
-    }
-    $data = json_decode($raw, true);
-    return is_array($data) ? $data : $default;
-}
-
-function write_store(string $file, $data): void
-{
-    $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-    if ($json === false) {
-        fail(400, 'invalid', 'Veri kaydedilemedi (geçersiz içerik).');
-    }
-    $tmp = $file . '.tmp';
-    if (file_put_contents($tmp, DATA_PREFIX . $json, LOCK_EX) === false || !rename($tmp, $file)) {
-        fail(500, 'storage', 'Veri dosyasına yazılamadı. Hosting disk alanını ve klasör izinlerini kontrol edin.');
-    }
-}
-
-function with_lock(string $dir, callable $fn)
-{
-    $lock = fopen("$dir/.lock", 'c');
-    if (!$lock || !flock($lock, LOCK_EX)) {
-        fail(500, 'storage', 'Veri dosyası kilitlenemedi.');
-    }
-    try {
-        return $fn();
-    } finally {
-        flock($lock, LOCK_UN);
-        fclose($lock);
-    }
-}
-
-function updated_at($value): string
-{
-    return is_array($value) && isset($value['updatedAt']) && is_string($value['updatedAt']) ? $value['updatedAt'] : '';
-}
-
-/** İki kayıttan daha yeni tarihli olanı seçer (eşitse mevcut kayıt kalır). */
-function newer($existing, $incoming)
-{
-    if (!is_array($existing) || $existing === []) return $incoming;
-    if (!is_array($incoming) || $incoming === []) return $existing;
-    return strcmp(updated_at($incoming), updated_at($existing)) > 0 ? $incoming : $existing;
-}
-
-/**
- * Başlangıç verisini (seed.php) bir kez ekler. Sitede daha önce kayıt varsa silinmez;
- * aynı gün için iki kayıt varsa güncelleme tarihi daha yeni olan kalır.
- */
-function apply_seed(string $dir): void
-{
-    $seedFile = __DIR__ . '/seed.php';
-    if (!file_exists($seedFile)) return;
-    $marker = "$dir/seed-" . md5_file($seedFile) . '.done';
-    if (file_exists($marker)) return;
-
-    $seed = read_store($seedFile, []);
-    $dataFile = "$dir/data.php";
-    $data = read_store($dataFile, []);
-    if (file_exists($dataFile)) {
-        daily_backup($dir, true);
-    }
-    $data['config'] = newer($data['config'] ?? [], $seed['config'] ?? []);
-    foreach (['overrides', 'monthlyPayments'] as $col) {
-        $data[$col] = (array)($data[$col] ?? []);
-        foreach ((array)($seed[$col] ?? []) as $id => $value) {
-            $data[$col][$id] = newer($data[$col][$id] ?? [], $value);
-        }
-    }
-    write_store($dataFile, $data);
-    @file_put_contents($marker, date('c'));
-}
-
-function daily_backup(string $dir, bool $force = false): void
-{
-    $src = "$dir/data.php";
-    if (!file_exists($src)) return;
-    $target = "$dir/backups/" . date('Y-m-d') . ($force ? '-' . date('His') : '') . '.php';
-    if (!file_exists($target)) {
-        @copy($src, $target);
-        $all = glob("$dir/backups/*.php") ?: [];
-        sort($all);
-        foreach (array_slice($all, 0, max(0, count($all) - KEEP_DAILY_BACKUPS)) as $old) {
-            @unlink($old);
-        }
-    }
-}
-
-function is_https(): bool
-{
-    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
-        || (($_SERVER['SERVER_PORT'] ?? '') === '443');
-}
-
-function set_session_cookie(string $value, int $expires): void
-{
-    setcookie(COOKIE_NAME, $value, [
-        'expires' => $expires,
-        'path' => rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/',
-        'secure' => is_https(),
-        'httponly' => true,
-        'samesite' => 'Strict',
-    ]);
-}
-
-function client_ip(): string
-{
-    return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-}
-
-function current_session(string $dir): ?array
-{
-    $token = $_COOKIE[COOKIE_NAME] ?? '';
-    if (!is_string($token) || strlen($token) < 32) return null;
-    $sessions = read_store("$dir/sessions.php", []);
-    $hash = hash('sha256', $token);
-    $s = $sessions[$hash] ?? null;
-    if (!$s || ($s['expires'] ?? 0) < time()) return null;
-    return $s + ['hash' => $hash];
-}
-
-function create_session(string $dir): void
-{
-    $token = bin2hex(random_bytes(32));
-    $expires = time() + SESSION_DAYS * 86400;
-    $sessions = read_store("$dir/sessions.php", []);
-    foreach ($sessions as $k => $s) {
-        if (($s['expires'] ?? 0) < time()) unset($sessions[$k]);
-    }
-    $sessions[hash('sha256', $token)] = [
-        'expires' => $expires,
-        'created' => date('c'),
-        'agent' => substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 160),
-    ];
-    write_store("$dir/sessions.php", $sessions);
-    set_session_cookie($token, $expires);
-}
-
-function check_lockout(string $dir): void
-{
-    $attempts = read_store("$dir/attempts.php", []);
-    $a = $attempts[client_ip()] ?? null;
-    if ($a && $a['count'] >= MAX_FAILED_LOGINS && $a['last'] > time() - LOCKOUT_MINUTES * 60) {
-        fail(429, 'locked', 'Çok fazla hatalı deneme yapıldı. Lütfen ' . LOCKOUT_MINUTES . ' dakika sonra tekrar deneyiniz.');
-    }
-}
-
-function record_attempt(string $dir, bool $success): void
-{
-    $attempts = read_store("$dir/attempts.php", []);
-    $ip = client_ip();
-    if ($success) {
-        unset($attempts[$ip]);
-    } else {
-        $prev = $attempts[$ip] ?? ['count' => 0, 'last' => 0];
-        if ($prev['last'] < time() - LOCKOUT_MINUTES * 60) $prev['count'] = 0;
-        $attempts[$ip] = ['count' => $prev['count'] + 1, 'last' => time()];
-    }
-    write_store("$dir/attempts.php", $attempts);
-}
-
-function valid_id($id): bool
-{
-    return is_string($id) && preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $id) === 1;
-}
 
 // ---------------------------------------------------------------------------
 
@@ -310,17 +72,20 @@ with_lock($DATA_DIR, function () use ($action, $method, $body, $DATA_DIR) {
             set_session_cookie('', time() - 3600);
             respond(200, ['ok' => true]);
 
+        case 'status':
+            respond(200, ['ok' => true, 'authenticated' => $loggedIn]);
+
         case 'data':
+            // Tüm veriler (takvim, notlar, ödemeler) sadece giriş yapmış veliye gönderilir
+            if (!$loggedIn) {
+                fail(401, 'unauthenticated', 'Bu uygulamayı görmek için giriş yapın.');
+            }
             $data = read_store($dataFile, []);
             $out = [];
             foreach (COLLECTIONS as $col) {
-                if ($col === 'monthlyPayments' && !$loggedIn) {
-                    $out[$col] = new stdClass();
-                    continue;
-                }
                 $out[$col] = empty($data[$col]) ? new stdClass() : $data[$col];
             }
-            respond(200, ['ok' => true, 'authenticated' => $loggedIn, 'data' => $out]);
+            respond(200, ['ok' => true, 'authenticated' => true, 'data' => $out]);
     }
 
     // Buradan sonrası (tüm değişiklikler) giriş gerektirir

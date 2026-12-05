@@ -5,7 +5,7 @@ import { parentLogin } from '../lib/database';
 
 interface ParentAuthGateProps {
   onSuccess: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
   childName: string;
 }
 
@@ -48,10 +48,10 @@ export const ParentAuthGate: React.FC<ParentAuthGateProps> = ({
             <AppLogo size="xl" variant="badge" />
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-            Ebeveyn Yetkili Girişi
+            ReHa Takip
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-            {childName ? `${childName} için ` : ''}Hesaplama, mali dökümler ve resmi raporlama alanı veli erişimine özeldir.
+            Bu uygulama yalnızca aileye açıktır. Bu cihazda bir kez giriş yapın; giriş 6 ay hatırlanır.
           </p>
         </div>
 
@@ -120,6 +120,7 @@ export const ParentAuthGate: React.FC<ParentAuthGateProps> = ({
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+            {onCancel && (
             <button
               type="button"
               onClick={onCancel}
@@ -128,11 +129,12 @@ export const ParentAuthGate: React.FC<ParentAuthGateProps> = ({
               <ArrowLeft className="w-4 h-4" />
               <span>Geri Dön</span>
             </button>
+            )}
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:w-2/3 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2"
+              className={`w-full ${onCancel ? 'sm:w-2/3' : ''} py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2`}
             >
               <Lock className="w-4 h-4" />
               <span>Giriş Yap ve Aç</span>
@@ -142,7 +144,7 @@ export const ParentAuthGate: React.FC<ParentAuthGateProps> = ({
 
         <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 text-center">
           <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-            🔒 Bu alan ebeveyn gizliliği için şifrelenmiştir.
+            🔒 Bilgiler sadece giriş yapan veliye gösterilir.
           </p>
         </div>
       </div>
