@@ -140,6 +140,9 @@ export function onAuthLost(cb: () => void): () => void {
   authLostListeners.add(cb);
   return () => authLostListeners.delete(cb);
 }
+// Her girişte artar: girişten ÖNCE başlamış bir isteğin "giriş yok" cevabı yeni girişi geri almasın
+let authEpoch = 0;
+
 function emitAuthLost() {
   lastData = null;
   authLostListeners.forEach((cb) => cb());
@@ -149,13 +152,16 @@ let pendingSaves = 0;
 let timer: number | undefined;
 
 async function load() {
+  const epoch = authEpoch;
   try {
     const { data } = await call<{ data: AllData }>('data');
     if (pendingSaves > 0) return; // kaydedilmekte olan değişikliğin üzerine eski veriyi yazma
     lastData = data;
     listeners.forEach((l) => l(data));
   } catch (err: any) {
-    if (err instanceof ApiError && err.code === 'unauthenticated') emitAuthLost();
+    if (err instanceof ApiError && err.code === 'unauthenticated') {
+      if (epoch === authEpoch) emitAuthLost();
+    }
     else console.warn('Veriler sunucudan alınamadı:', err?.message);
   }
 }
@@ -256,6 +262,7 @@ export async function safeSetDoc(ref: DocRef, data: any, _options?: any) {
 
 export async function parentLogin(username: string, password: string) {
   await call('login', { username, password });
+  authEpoch += 1;
   refreshNow();
 }
 

@@ -211,15 +211,51 @@ function client_ip(): string
     return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 }
 
+/**
+ * Tarayıcının gönderdiği tüm oturum çerezlerini döndürür. Eski sürümlerden kalan, farklı
+ * yola (örn. /eymen/api/) kayıtlı aynı isimli çerezler de gelebilir; PHP $_COOKIE bunlardan
+ * yalnızca birini gösterdiği için ham başlık okunur.
+ */
+function session_tokens(): array
+{
+    $tokens = [];
+    foreach (explode(';', (string)($_SERVER['HTTP_COOKIE'] ?? '')) as $part) {
+        $kv = explode('=', trim($part), 2);
+        if (count($kv) === 2 && $kv[0] === COOKIE_NAME && strlen($kv[1]) >= 32) {
+            $tokens[] = urldecode($kv[1]);
+        }
+    }
+    if (isset($_COOKIE[COOKIE_NAME]) && is_string($_COOKIE[COOKIE_NAME])) {
+        $tokens[] = $_COOKIE[COOKIE_NAME];
+    }
+    return array_values(array_unique($tokens));
+}
+
 function current_session(string $dir): ?array
 {
-    $token = $_COOKIE[COOKIE_NAME] ?? '';
-    if (!is_string($token) || strlen($token) < 32) return null;
+    $tokens = session_tokens();
+    if (!$tokens) return null;
     $sessions = read_store("$dir/sessions.php", []);
-    $hash = hash('sha256', $token);
-    $s = $sessions[$hash] ?? null;
-    if (!$s || ($s['expires'] ?? 0) < time()) return null;
-    return $s + ['hash' => $hash];
+    foreach ($tokens as $token) {
+        $hash = hash('sha256', $token);
+        $s = $sessions[$hash] ?? null;
+        if ($s && ($s['expires'] ?? 0) >= time()) {
+            return $s + ['hash' => $hash];
+        }
+    }
+    return null;
+}
+
+/** Eski sürümlerin api klasörüne kaydettiği oturum çerezini siler. */
+function clear_legacy_cookie(): void
+{
+    setcookie(COOKIE_NAME, '', [
+        'expires' => time() - 3600,
+        'path' => app_base_path() . 'api/',
+        'secure' => is_https(),
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
 }
 
 function create_session(string $dir): void
@@ -236,6 +272,7 @@ function create_session(string $dir): void
         'agent' => substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 160),
     ];
     write_store("$dir/sessions.php", $sessions);
+    clear_legacy_cookie();
     set_session_cookie($token, $expires);
 }
 

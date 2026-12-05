@@ -70,6 +70,7 @@ with_lock($DATA_DIR, function () use ($action, $method, $body, $DATA_DIR) {
                 write_store("$DATA_DIR/sessions.php", $sessions);
             }
             set_session_cookie('', time() - 3600);
+            clear_legacy_cookie();
             respond(200, ['ok' => true]);
 
         case 'status':
