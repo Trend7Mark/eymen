@@ -94,6 +94,23 @@ with_lock($DATA_DIR, function () use ($action, $method, $body, $DATA_DIR) {
         fail(401, 'unauthenticated', 'Bu işlem için ebeveyn girişi gerekli.');
     }
 
+    // Günlük otomatik yedekler (sadece okuma; giriş gerekir)
+    if ($action === 'backups') {
+        $list = [];
+        foreach (glob("$DATA_DIR/backups/*.php") ?: [] as $f) {
+            $list[] = ['name' => basename($f, '.php'), 'size' => filesize($f), 'modified' => date('c', (int)filemtime($f))];
+        }
+        usort($list, fn($x, $y) => strcmp($x['name'], $y['name']));
+        respond(200, ['ok' => true, 'backups' => $list]);
+    }
+    if ($action === 'backup') {
+        $name = (string)($_GET['name'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}(-\d{6})?$/', $name) || !is_file("$DATA_DIR/backups/$name.php")) {
+            fail(404, 'not_found', 'Yedek bulunamadı.');
+        }
+        respond(200, ['ok' => true, 'name' => $name, 'data' => read_store("$DATA_DIR/backups/$name.php", [])]);
+    }
+
     if ($action === 'save') {
         if ($method !== 'POST') fail(405, 'method', 'POST gerekli.');
         $col = $body['collection'] ?? '';
