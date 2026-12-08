@@ -25,6 +25,7 @@ import {
   detectSessionConflicts,
   checkTargetDateConflict,
   timeToMinutes,
+  getSessionFee,
 } from '../utils/dateUtils';
 import { DaySession, AttendanceStatus, SessionType, PaymentStatus, ProgramConfig, DayOverride } from '../types';
 import { DAY_NAMES_TR, MONTH_NAMES_TR, DEFAULT_THERAPY_CATEGORIES, getTherapyIcon } from '../data/initialData';
@@ -379,7 +380,7 @@ export const DayDetailModal: React.FC<DayDetailModalProps> = ({
                           }`}
                         >
                           <option value="raporlu">🩺 Raporlu Seans</option>
-                          <option value="ozel">💸 Özel Ücretli ({defaultFee} TL)</option>
+                          <option value="ozel">💸 Özel Ücretli ({(config ? getSessionFee(day.dateStr, s, config) : defaultFee).toLocaleString('tr-TR')} TL)</option>
                           {isMakeup && <option value="telafi">🔄 Telafi Dersi</option>}
                         </select>
 
