@@ -100,7 +100,7 @@ with_lock($DATA_DIR, function () use ($action, $method, $body, $DATA_DIR) {
         foreach (glob("$DATA_DIR/backups/*.php") ?: [] as $f) {
             $list[] = ['name' => basename($f, '.php'), 'size' => filesize($f), 'modified' => date('c', (int)filemtime($f))];
         }
-        usort($list, fn($x, $y) => strcmp($x['name'], $y['name']));
+        usort($list, function ($x, $y) { return strcmp($x['name'], $y['name']); });
         respond(200, ['ok' => true, 'backups' => $list]);
     }
     if ($action === 'backup') {
