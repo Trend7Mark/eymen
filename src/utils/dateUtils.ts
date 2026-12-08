@@ -206,7 +206,7 @@ export function getPendingHolidayMakeupsQueue(
         for (const s of dayOverride.sessions) {
           if (s.type === 'telafi' && queue.length > 0) {
             queue.shift();
-          } else if (s.type === 'raporlu' && s.status !== 'iptal' && s.status !== 'hastalik') {
+          } else if (s.type === 'raporlu' && !isCanceledOrRescheduled(s.status)) {
             if (monthlyRaporluCount < MAX_RAPORLU_HOURS_PER_MONTH) {
               monthlyRaporluCount++;
             }
@@ -260,8 +260,9 @@ export function countRaporluSessionsInMonthBeforeDate(
       for (const s of dayOverride.sessions) {
         if (
           (s.type === 'raporlu' || s.type === 'telafi') &&
-          s.status !== 'iptal' &&
-          s.status !== 'hastalik'
+          // Yapılmayan dersler (kar tatili, izin, iptal, hastalık, gelmedi...) kotadan düşmez;
+          // aylık özetle (calculateRangeSummary) aynı kural. Aksi halde telafisi yapılan ders iki kez sayılır.
+          !isCanceledOrRescheduled(s.status)
         ) {
           count++;
         }
