@@ -279,6 +279,38 @@ export const ProgramSettingsModal: React.FC<ProgramSettingsModalProps> = ({
                     </button>
                   </div>
 
+                  {/* Bu dersin ücreti (sadece özel dersler) */}
+                  {t.type === 'ozel' && (
+                    <div className="sm:col-span-12 flex flex-wrap items-center gap-2 text-xs">
+                      <label className="font-bold text-slate-600 dark:text-slate-300">Bu dersin ücreti (₺):</label>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={t.fee ?? ''}
+                        placeholder={String(sessionFee)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          // Yeni ücret bugünden itibaren geçerli olur; geçmiş dersler eski ücretle kalır
+                          const today = new Date();
+                          const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                          handleUpdateTemplate(
+                            t.id,
+                            v === '' ? { fee: undefined, feeFrom: undefined } : { fee: Number(v), feeFrom: todayStr }
+                          );
+                        }}
+                        className="w-28 px-2 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-100"
+                      />
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {t.fee === undefined
+                          ? `Boşsa genel ücret (${sessionFee} ₺)`
+                          : t.feeFrom
+                          ? `${t.feeFrom.split('-').reverse().join('.')} tarihinden itibaren`
+                          : 'Tüm tarihler için'}
+                      </span>
+                    </div>
+                  )}
+
                   {/* Conflict Notice */}
                   {hasConflict && (
                     <div className="sm:col-span-12 p-2 bg-rose-100/90 dark:bg-rose-950/80 border border-rose-300 dark:border-rose-800 rounded-lg text-xs text-rose-950 dark:text-rose-100 flex items-center gap-1.5 font-semibold">

@@ -42,6 +42,8 @@ export interface SessionTemplate {
   durationMinutes: number; // e.g. 60
   type: SessionType;
   therapyCategory?: string; // e.g. "Fizyoterapi"
+  fee?: number; // Bu dersin ücreti (özel ders); yoksa genel seans ücreti kullanılır
+  feeFrom?: string; // YYYY-MM-DD: ücret bu tarihten itibaren geçerli (öncesinde genel ücret)
 }
 
 export interface ProgramConfig {

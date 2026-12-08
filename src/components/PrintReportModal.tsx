@@ -3,7 +3,7 @@ import { Printer, Download, X, FileText, Loader2, GraduationCap, DollarSign } fr
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { DateRangeSummary, ProgramConfig, DayOverride } from '../types';
-import { getSessionsForDate, parseDateKey, formatTurkishDateKey, getMonthNameFromDateKey, isCanceledOrRescheduled } from '../utils/dateUtils';
+import { getSessionsForDate, parseDateKey, formatTurkishDateKey, getMonthNameFromDateKey, isCanceledOrRescheduled, getSessionFee } from '../utils/dateUtils';
 import { MONTH_NAMES_TR, getTherapyIcon } from '../data/initialData';
 
 interface PrintReportModalProps {
@@ -276,7 +276,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
               : s.status === 'telafi'
               ? '🔄 Telafi Edilecek'
               : '⏳ Bekliyor',
-          fee: !isMakeup && s.type === 'ozel' && !isCanceledOrRescheduled(s.status) ? (s.feeOverride !== undefined ? s.feeOverride : config.sessionFee) : 0,
+          fee: !isMakeup && s.type === 'ozel' && !isCanceledOrRescheduled(s.status) ? getSessionFee(`${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, s, config) : 0,
           note: s.note || '',
         });
       });

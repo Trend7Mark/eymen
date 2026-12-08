@@ -497,7 +497,7 @@ export function calculateRangeSummary(
         } else if (s.type === 'ozel') {
           ozelCount++;
           ozelHours += 1;
-          const sessionPrice = s.feeOverride !== undefined ? s.feeOverride : config.sessionFee;
+          const sessionPrice = getSessionFee(dateKey, s, config);
           totalFee += sessionPrice;
 
           if (s.status === 'katildi') {
@@ -546,6 +546,21 @@ export function calculateRangeSummary(
     monthlyPaymentRecord: paymentRecord,
     crossMonthMakeups,
   };
+}
+
+/**
+ * Bir özel dersin ücreti:
+ *  1) Derse tek tek yazılmış ücret (feeOverride),
+ *  2) yoksa haftalık programda aynı gün ve saatteki özel dersin ücreti (fee; feeFrom tarihinden itibaren),
+ *  3) yoksa genel seans ücreti (config.sessionFee).
+ */
+export function getSessionFee(dateStr: string, s: DaySession, config: ProgramConfig): number {
+  if (s.feeOverride !== undefined && s.feeOverride !== null) return s.feeOverride;
+  const dow = parseDateKey(dateStr).getDay();
+  const t = config.templates.find(
+    (x) => x.type === 'ozel' && x.dayOfWeek === dow && x.startTime === s.time && typeof x.fee === 'number' && (!x.feeFrom || dateStr >= x.feeFrom)
+  );
+  return t ? (t.fee as number) : config.sessionFee;
 }
 
 export interface MakeupPoolItem {
