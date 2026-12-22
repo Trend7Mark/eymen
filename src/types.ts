@@ -28,6 +28,14 @@ export interface MonthlyPaymentRecord {
   updatedAt?: string;
 }
 
+/** Süreli belge (RAM raporu, sağlık kurulu raporu...) */
+export interface ReportDocument {
+  id: string;
+  name: string;
+  endDate: string; // YYYY-MM-DD
+  note?: string;
+}
+
 export interface TherapyCategory {
   id: string;
   name: string;

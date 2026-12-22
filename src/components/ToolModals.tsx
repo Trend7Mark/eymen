@@ -1,20 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, ClipboardCheck, CalendarPlus, MessageCircle, History, Undo2, ChevronLeft, Copy } from 'lucide-react';
-import { AttendanceStatus, DateRangeSummary, DayOverride, MonthlyPaymentRecord, ProgramConfig } from '../types';
+import { X, ClipboardCheck, CalendarPlus, MessageCircle, History, FileClock, Undo2, ChevronLeft, Copy } from 'lucide-react';
+import { AttendanceStatus, DateRangeSummary, DayOverride, MonthlyPaymentRecord, ProgramConfig, ReportDocument } from '../types';
 import { MONTH_NAMES_TR } from '../data/initialData';
-import { calculateRangeSummary, formatDateKey, getSessionsForDate, getStatusReasonLabel, parseDateKey } from '../utils/dateUtils';
+import { calculateRangeSummary, formatDateKey, formatTurkishDateKey, getSessionsForDate, getStatusReasonLabel, parseDateKey } from '../utils/dateUtils';
 import { BackupInfo, RestoreItem, listBackups, readBackup, restoreBackup } from '../lib/database';
 import { DatedSession, buildIcs, buildShareText, longDate, sessionTypeLabel, upcomingSessions } from '../utils/toolsUtils';
 
-const primaryBtn =
+export const primaryBtn =
   'w-full min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] disabled:opacity-50 text-white rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer disabled:cursor-default';
-const secondaryBtn =
+export const secondaryBtn =
   'min-h-11 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer';
-const fieldCls =
+export const fieldCls =
   'w-full h-11 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-sm font-semibold text-slate-800 dark:text-slate-100';
-const mutedCls = 'text-xs text-slate-600 dark:text-slate-300 leading-relaxed';
+export const mutedCls = 'text-xs text-slate-600 dark:text-slate-300 leading-relaxed';
 
-const Sheet: React.FC<{ title: string; icon: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }> = ({
+export const Sheet: React.FC<{ title: string; icon: React.ReactNode; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }> = ({
   title,
   icon,
   onClose,
@@ -325,8 +325,9 @@ export const BackupModal: React.FC<{
   config: ProgramConfig;
   overrides: Record<string, DayOverride>;
   monthlyPayments: Record<string, MonthlyPaymentRecord>;
+  documents: ReportDocument[];
   onClose: () => void;
-}> = ({ config, overrides, monthlyPayments, onClose }) => {
+}> = ({ config, overrides, monthlyPayments, documents, onClose }) => {
   const [backups, setBackups] = useState<BackupInfo[] | null>(null);
   const [selected, setSelected] = useState<BackupInfo | null>(null);
   const [data, setData] = useState<any>(null);
@@ -386,8 +387,13 @@ export const BackupModal: React.FC<{
       const d = (p?: MonthlyPaymentRecord) => (p ? `${PAYMENT_LABEL[p.status] || p.status}, ${p.paidAmount} TL` : 'Kayıt yok');
       out.push({ collection: 'monthlyPayments', id, title: `${MONTH_NAMES_TR[m - 1]} ${y} ödemesi`, now: d(monthlyPayments[id]), then: d(bPay[id]) });
     }
+    const bDocs = (data.documents?.main?.items || []) as ReportDocument[];
+    if (stable(documents) !== stable(bDocs)) {
+      const d = (l: ReportDocument[]) => l.map((x) => `${x.name} (${formatTurkishDateKey(x.endDate)})`).join(', ') || 'Belge yok';
+      out.push({ collection: 'documents', id: 'main', title: 'Rapor ve belgeler', now: d(documents), then: d(bDocs) });
+    }
     return out;
-  }, [data, config, overrides, monthlyPayments]);
+  }, [data, config, overrides, monthlyPayments, documents]);
 
   const key = (c: RestoreItem) => `${c.collection}/${c.id}`;
   const chosen = changes.filter((c) => checked.has(key(c)));
@@ -537,14 +543,15 @@ function without(o: Record<string, DayOverride>, id: string) {
 // ---------------------------------------------------------------------------
 // Raporlar sekmesindeki araç düğmeleri
 
-export type ToolName = 'attendance' | 'calendar' | 'share' | 'backup';
+export type ToolName = 'attendance' | 'calendar' | 'share' | 'backup' | 'documents';
 
 export const ToolsCard: React.FC<{ pendingCount: number; onOpen: (t: ToolName) => void }> = ({ pendingCount, onOpen }) => (
   <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-xs">
     <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mb-3">Araçlar</h2>
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
       {(
         [
+          ['documents', 'Rapor ve belgeler', FileClock],
           ['attendance', pendingCount ? `Hızlı yoklama (${pendingCount})` : 'Hızlı yoklama', ClipboardCheck],
           ['calendar', 'Telefon takvimi', CalendarPlus],
           ['share', "WhatsApp'tan paylaş", MessageCircle],
@@ -555,7 +562,7 @@ export const ToolsCard: React.FC<{ pendingCount: number; onOpen: (t: ToolName) =
           key={id}
           type="button"
           onClick={() => onOpen(id)}
-          className="min-h-16 px-2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 flex flex-col items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+          className={`${id === 'documents' ? 'col-span-2 sm:col-span-1 ' : ''}min-h-16 px-2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 flex flex-col items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer`}
         >
           <Icon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
           <span className="text-center">{label}</span>

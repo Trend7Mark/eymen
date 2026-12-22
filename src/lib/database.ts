@@ -5,7 +5,7 @@
 const API_URL = './api/index.php';
 const POLL_MS = 30000;
 
-type CollectionName = 'config' | 'overrides' | 'monthlyPayments';
+type CollectionName = 'config' | 'overrides' | 'monthlyPayments' | 'documents';
 
 export const db = { kind: 'site-database' } as const;
 
@@ -59,7 +59,7 @@ function previewCall(action: string, body: any): any {
   if (action === 'logout') return { ok: true, authenticated: previewAuth(false) };
   if (action === 'status') return { ok: true, authenticated: previewAuth() };
   if (!previewAuth()) return { ok: false, error: 'unauthenticated', message: 'Giriş gerekli.' };
-  let store: Record<CollectionName, any> = { config: {}, overrides: {}, monthlyPayments: {} };
+  let store: Record<CollectionName, any> = { config: {}, overrides: {}, monthlyPayments: {}, documents: {} };
   try {
     store = { ...store, ...JSON.parse(localStorage.getItem(PREVIEW_KEY) || '{}') };
   } catch {
@@ -253,6 +253,9 @@ export function cleanUndefined<T>(obj: T): T {
   }
   return obj;
 }
+
+/** Sunucuya gönderilmekte olan bir kayıt var mı? */
+export const isSaving = () => pendingSaves > 0;
 
 async function write(action: string, body: unknown) {
   pendingSaves += 1;

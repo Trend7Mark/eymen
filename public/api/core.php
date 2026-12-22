@@ -33,7 +33,7 @@ const SESSION_DAYS = 180;
 const MAX_FAILED_LOGINS = 8;
 const LOCKOUT_MINUTES = 15;
 const KEEP_DAILY_BACKUPS = 60;
-const COLLECTIONS = ['config', 'overrides', 'monthlyPayments'];
+const COLLECTIONS = ['config', 'overrides', 'monthlyPayments', 'documents'];
 const COOKIE_NAME = 'reha_oturum';
 
 /** Uygulamanın web yolu (örn. "/eymen/"): oturum çerezi hem sayfaya hem api'ye gönderilsin. */

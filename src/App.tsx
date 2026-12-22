@@ -41,14 +41,16 @@ import {
   PendingAttendanceBanner,
   ToolName,
 } from './components/ToolModals';
+import { DocumentAlerts, DocumentsModal } from './components/DocumentsModal';
 import { applyStatus, getPendingAttendance } from './utils/toolsUtils';
-import { MonthlyPaymentRecord, AttendanceStatus } from './types';
+import { MonthlyPaymentRecord, AttendanceStatus, ReportDocument } from './types';
 import { getMakeupPoolSessions, MakeupPoolItem } from './utils/dateUtils';
 import { db, safeSetDoc, safeSetMany, refreshNow, doc, onSnapshot, collection, parentLogout, checkAuth, onAuthLost } from './lib/database';
 
 const CONFIG_STORAGE_KEY = 'rehab_tracker_config_v2';
 const OVERRIDES_STORAGE_KEY = 'rehab_tracker_overrides_v2';
 const MONTHLY_PAYMENTS_STORAGE_KEY = 'rehab_tracker_monthly_payments_v2';
+const DOCUMENTS_STORAGE_KEY = 'rehab_tracker_documents_v1';
 const DARK_MODE_KEY = 'rehab_tracker_darkmode';
 
 export default function App() {
@@ -81,6 +83,31 @@ export default function App() {
       return {};
     }
   });
+
+  // 2c. Süreli belgeler (RAM raporu vb.)
+  const [documents, setDocuments] = useState<ReportDocument[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(DOCUMENTS_STORAGE_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(DOCUMENTS_STORAGE_KEY, JSON.stringify(documents));
+    } catch {
+      // tarayıcı hafızası kapalı
+    }
+  }, [documents]);
+  const handleSaveDocuments = async (items: ReportDocument[]): Promise<boolean> => {
+    try {
+      await safeSetDoc(doc(db, 'documents', 'main'), { items, updatedAt: new Date().toISOString() });
+      setDocuments(items);
+      return true;
+    } catch {
+      return false; // hata mesajı kayıt sırasında gösterildi
+    }
+  };
 
   // 3. Dark Mode State
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -188,11 +215,13 @@ export default function App() {
       localStorage.removeItem(CONFIG_STORAGE_KEY);
       localStorage.removeItem(OVERRIDES_STORAGE_KEY);
       localStorage.removeItem(MONTHLY_PAYMENTS_STORAGE_KEY);
+      localStorage.removeItem(DOCUMENTS_STORAGE_KEY);
     } catch (e) {
       console.error(e);
     }
     setOverrides({});
     setMonthlyPayments({});
+    setDocuments([]);
     setActiveTab('calendar');
     setSelectedDayModal(null);
     setIsSettingsOpen(false);
@@ -457,7 +486,14 @@ export default function App() {
       }
     );
 
+    // 4. Süreli belgeler
+    const unsubscribeDocuments = onSnapshot(doc(db, 'documents', 'main'), (snapshot) => {
+      const items: ReportDocument[] = (snapshot.exists() && snapshot.data().items) || [];
+      setDocuments((prev) => (JSON.stringify(prev) === JSON.stringify(items) ? prev : items));
+    });
+
     return () => {
+      unsubscribeDocuments();
       unsubscribeConfig();
       unsubscribeOverrides();
       unsubscribeMonthlyPayments();
@@ -739,6 +775,8 @@ export default function App() {
               onSelectDay={(day) => setSelectedDayModal(day)}
               isParentAuthenticated={isParentAuthenticated}
             />
+
+            <DocumentAlerts documents={documents} onOpen={() => setOpenTool('documents')} />
 
             <PendingAttendanceBanner count={pendingAttendance.length} onOpen={() => setOpenTool('attendance')} />
 
@@ -1036,6 +1074,9 @@ export default function App() {
       {openTool === 'attendance' && (
         <QuickAttendanceModal items={pendingAttendance} onMark={handleMarkAttendance} onClose={() => setOpenTool(null)} />
       )}
+      {openTool === 'documents' && (
+        <DocumentsModal documents={documents} onSave={handleSaveDocuments} onClose={() => setOpenTool(null)} />
+      )}
       {openTool === 'calendar' && <CalendarExportModal config={config} overrides={overrides} onClose={() => setOpenTool(null)} />}
       {openTool === 'share' && (
         <ShareSummaryModal
@@ -1047,7 +1088,13 @@ export default function App() {
         />
       )}
       {openTool === 'backup' && (
-        <BackupModal config={config} overrides={overrides} monthlyPayments={monthlyPayments} onClose={() => setOpenTool(null)} />
+        <BackupModal
+          config={config}
+          overrides={overrides}
+          monthlyPayments={monthlyPayments}
+          documents={documents}
+          onClose={() => setOpenTool(null)}
+        />
       )}
 
       {/* Parent Authentication Modal for protected actions */}
