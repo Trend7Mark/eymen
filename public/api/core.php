@@ -173,19 +173,20 @@ function apply_seed(string $dir): void
     @file_put_contents($marker, date('c'));
 }
 
-function daily_backup(string $dir, bool $force = false): void
+function daily_backup(string $dir, bool $force = false): bool
 {
     $src = "$dir/data.php";
-    if (!file_exists($src)) return;
+    if (!file_exists($src)) return false;
     $target = "$dir/backups/" . date('Y-m-d') . ($force ? '-' . date('His') : '') . '.php';
     if (!file_exists($target)) {
-        @copy($src, $target);
+        if (!@copy($src, $target)) return false;
         $all = glob("$dir/backups/*.php") ?: [];
         sort($all);
         foreach (array_slice($all, 0, max(0, count($all) - KEEP_DAILY_BACKUPS)) as $old) {
             @unlink($old);
         }
     }
+    return true;
 }
 
 function is_https(): bool

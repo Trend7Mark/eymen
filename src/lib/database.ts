@@ -65,6 +65,18 @@ function previewCall(action: string, body: any): any {
   } catch {
     // boş başla
   }
+  if (action === 'backups') return { ok: true, backups: [] };
+  if (action === 'save_many') {
+    for (const it of body.items) {
+      const col = it.collection as CollectionName;
+      store[col] = { ...store[col], [it.id]: it.value };
+    }
+    try {
+      localStorage.setItem(PREVIEW_KEY, JSON.stringify(store));
+    } catch {
+      // tarayıcı hafızası kapalı
+    }
+  }
   if (action === 'save') {
     if (body.collection === 'config') store.config = body.value;
     else store[body.collection as CollectionName] = { ...store[body.collection as CollectionName], [body.id]: body.value };
@@ -93,7 +105,7 @@ if (IS_PREVIEW && typeof document !== 'undefined') {
   else document.addEventListener('DOMContentLoaded', show);
 }
 
-async function call<T = any>(action: string, body?: unknown): Promise<T> {
+async function call<T = any>(action: string, body?: unknown, query = ''): Promise<T> {
   if (IS_PREVIEW) {
     const r = previewCall(action, body);
     if (r.ok === false) throw new ApiError(r.error, r.message);
@@ -101,7 +113,7 @@ async function call<T = any>(action: string, body?: unknown): Promise<T> {
   }
   let res: Response;
   try {
-    res = await fetch(`${API_URL}?action=${action}`, {
+    res = await fetch(`${API_URL}?action=${action}${query}`, {
       method: body === undefined ? 'GET' : 'POST',
       credentials: 'same-origin',
       cache: 'no-store',
@@ -149,13 +161,15 @@ function emitAuthLost() {
 }
 let lastData: AllData | null = null;
 let pendingSaves = 0;
+let saveEpoch = 0; // her kayıtta artar: kayıttan önce başlamış okuma yeni kaydın üzerine yazmasın
 let timer: number | undefined;
 
 async function load() {
   const epoch = authEpoch;
+  const saves = saveEpoch;
   try {
     const { data } = await call<{ data: AllData }>('data');
-    if (pendingSaves > 0) return; // kaydedilmekte olan değişikliğin üzerine eski veriyi yazma
+    if (pendingSaves > 0 || saves !== saveEpoch) return; // kaydedilmekte olan değişikliğin üzerine eski veriyi yazma
     lastData = data;
     listeners.forEach((l) => l(data));
   } catch (err: any) {
@@ -240,10 +254,11 @@ export function cleanUndefined<T>(obj: T): T {
   return obj;
 }
 
-export async function safeSetDoc(ref: DocRef, data: any, _options?: any) {
+async function write(action: string, body: unknown) {
   pendingSaves += 1;
+  saveEpoch += 1;
   try {
-    await call('save', { collection: ref.collection, id: ref.id, value: cleanUndefined(data) });
+    await call(action, body);
   } catch (err: any) {
     if (err instanceof ApiError && err.code === 'unauthenticated') {
       window.alert('Oturum süreniz dolmuş, değişiklik kaydedilmedi. Lütfen tekrar giriş yapınız.');
@@ -255,6 +270,43 @@ export async function safeSetDoc(ref: DocRef, data: any, _options?: any) {
   } finally {
     pendingSaves -= 1;
   }
+}
+
+export async function safeSetDoc(ref: DocRef, data: any, _options?: any) {
+  await write('save', { collection: ref.collection, id: ref.id, value: cleanUndefined(data) });
+}
+
+/** Birden çok kaydı tek istekte kaydeder. */
+export async function safeSetMany(items: { ref: DocRef; data: any }[]) {
+  await write('save_many', {
+    items: items.map(({ ref, data }) => ({ collection: ref.collection, id: ref.id, value: cleanUndefined(data) })),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Günlük yedekler
+
+export interface BackupInfo {
+  name: string;
+  modified: string;
+}
+
+export interface RestoreItem {
+  collection: CollectionName;
+  id: string;
+}
+
+export async function listBackups(): Promise<BackupInfo[]> {
+  return (await call<{ backups: BackupInfo[] }>('backups')).backups;
+}
+
+export async function readBackup(name: string): Promise<Partial<AllData>> {
+  return (await call<{ data: Partial<AllData> }>('backup', undefined, `&name=${encodeURIComponent(name)}`)).data;
+}
+
+export async function restoreBackup(name: string, items: RestoreItem[]) {
+  await write('restore', { name, items });
+  await load();
 }
 
 // ---------------------------------------------------------------------------

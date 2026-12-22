@@ -32,9 +32,19 @@ import { ParentAuthModal } from './components/ParentAuthModal';
 import { MobileTopBar, MobileTabBar } from './components/MobileNav';
 import { InstallPrompt } from './components/InstallPrompt';
 import { AttendanceStatsModal } from './components/AttendanceStatsModal';
-import { MonthlyPaymentRecord } from './types';
+import {
+  QuickAttendanceModal,
+  CalendarExportModal,
+  ShareSummaryModal,
+  BackupModal,
+  ToolsCard,
+  PendingAttendanceBanner,
+  ToolName,
+} from './components/ToolModals';
+import { applyStatus, getPendingAttendance } from './utils/toolsUtils';
+import { MonthlyPaymentRecord, AttendanceStatus } from './types';
 import { getMakeupPoolSessions, MakeupPoolItem } from './utils/dateUtils';
-import { db, safeSetDoc, doc, onSnapshot, collection, parentLogout, checkAuth, onAuthLost } from './lib/database';
+import { db, safeSetDoc, safeSetMany, refreshNow, doc, onSnapshot, collection, parentLogout, checkAuth, onAuthLost } from './lib/database';
 
 const CONFIG_STORAGE_KEY = 'rehab_tracker_config_v2';
 const OVERRIDES_STORAGE_KEY = 'rehab_tracker_overrides_v2';
@@ -190,6 +200,7 @@ export default function App() {
     setIsMakeupPoolOpen(false);
     setIsMonthlyPaymentOpen(false);
     setIsPaymentHistoryOpen(false);
+    setOpenTool(null);
   };
 
   // Modals state
@@ -201,6 +212,30 @@ export default function App() {
   const [isPaymentHistoryOpen, setIsPaymentHistoryOpen] = useState<boolean>(false);
   const [isStatsOpen, setIsStatsOpen] = useState<boolean>(false);
   const [selectedMonthForPayment, setSelectedMonthForPayment] = useState<string | null>(null);
+
+  const [openTool, setOpenTool] = useState<ToolName | null>(null);
+
+  // Hızlı yoklama: saati geçmiş, yoklaması girilmemiş dersler (dakikada bir yenilenir)
+  const [clock, setClock] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setClock((c) => c + 1), 60000);
+    return () => window.clearInterval(t);
+  }, []);
+  const pendingAttendance = useMemo(() => getPendingAttendance(config, overrides), [config, overrides, clock]);
+
+  const handleMarkAttendance = async (items: { dateStr: string; sessionId: string }[], status: AttendanceStatus) => {
+    const changed = applyStatus(items, status, config, overrides);
+    setOverrides((prev) => ({ ...prev, ...changed }));
+    const updatedAt = new Date().toISOString();
+    try {
+      await safeSetMany(
+        Object.entries(changed).map(([dateStr, data]) => ({ ref: doc(db, 'overrides', dateStr), data: { ...data, updatedAt } }))
+      );
+    } catch (err) {
+      console.error('Yoklama kaydedilemedi:', err);
+      refreshNow(); // ekranda kaydedilmemiş yoklama kalmasın
+    }
+  };
 
   // Telafi Pool Items
   const makeupPoolItems = useMemo(() => {
@@ -705,6 +740,8 @@ export default function App() {
               isParentAuthenticated={isParentAuthenticated}
             />
 
+            <PendingAttendanceBanner count={pendingAttendance.length} onOpen={() => setOpenTool('attendance')} />
+
             {/* Rehabilitation Program Card */}
             <ProgramCard
               config={config}
@@ -877,6 +914,8 @@ export default function App() {
                 onOpenPaymentHistory={() => setIsPaymentHistoryOpen(true)}
                 onOpenStats={() => setIsStatsOpen(true)}
               />
+
+              <ToolsCard pendingCount={pendingAttendance.length} onOpen={setOpenTool} />
             </div>
           )
         )}
@@ -992,6 +1031,23 @@ export default function App() {
           onScheduleMakeup={handleScheduleMakeup}
           onConfirmScheduleMakeup={handleConfirmScheduleMakeup}
         />
+      )}
+
+      {openTool === 'attendance' && (
+        <QuickAttendanceModal items={pendingAttendance} onMark={handleMarkAttendance} onClose={() => setOpenTool(null)} />
+      )}
+      {openTool === 'calendar' && <CalendarExportModal config={config} overrides={overrides} onClose={() => setOpenTool(null)} />}
+      {openTool === 'share' && (
+        <ShareSummaryModal
+          monthKey={currentMonthKey}
+          config={config}
+          overrides={overrides}
+          monthlyPayments={monthlyPayments}
+          onClose={() => setOpenTool(null)}
+        />
+      )}
+      {openTool === 'backup' && (
+        <BackupModal config={config} overrides={overrides} monthlyPayments={monthlyPayments} onClose={() => setOpenTool(null)} />
       )}
 
       {/* Parent Authentication Modal for protected actions */}

@@ -111,6 +111,61 @@ with_lock($DATA_DIR, function () use ($action, $method, $body, $DATA_DIR) {
         respond(200, ['ok' => true, 'name' => $name, 'data' => read_store("$DATA_DIR/backups/$name.php", [])]);
     }
 
+    // Yedekten geri alma: sadece seçilen kayıtlar yedekteki haline döner, diğerlerine dokunulmaz.
+    // İşlemden önce o anki veri ayrıca yedeklenir; yani geri alma da geri alınabilir.
+    if ($action === 'restore') {
+        if ($method !== 'POST') fail(405, 'method', 'POST gerekli.');
+        $name = is_string($body['name'] ?? null) ? $body['name'] : '';
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}(-\d{6})?$/', $name) || !is_file("$DATA_DIR/backups/$name.php")) {
+            fail(404, 'not_found', 'Yedek bulunamadı.');
+        }
+        $items = $body['items'] ?? null;
+        if (!is_array($items) || !$items || count($items) > 1000) fail(400, 'invalid', 'Geri alınacak kayıt seçilmedi.');
+        $backup = read_store("$DATA_DIR/backups/$name.php", []);
+        if (!$backup) fail(500, 'storage', 'Yedek dosyası okunamadı.');
+        $data = read_store($dataFile, []);
+        foreach ($items as $it) {
+            $col = is_array($it) ? ($it['collection'] ?? '') : '';
+            $id = is_array($it) ? ($it['id'] ?? '') : '';
+            if (!in_array($col, COLLECTIONS, true) || !valid_id($id)) fail(400, 'invalid', 'Geçersiz kayıt.');
+            if ($col === 'config') {
+                if (empty($backup['config'])) fail(400, 'invalid', 'Bu yedekte program ayarları yok.');
+                $data['config'] = $backup['config'];
+                continue;
+            }
+            $data[$col] = (array)($data[$col] ?? []);
+            if (isset($backup[$col][$id])) {
+                $data[$col][$id] = $backup[$col][$id];
+            } else {
+                unset($data[$col][$id]);
+            }
+        }
+        if (!daily_backup($DATA_DIR, true)) fail(500, 'storage', 'Şu anki veri yedeklenemediği için geri alma yapılmadı.');
+        write_store($dataFile, $data);
+        respond(200, ['ok' => true]);
+    }
+
+    // Birden çok kaydı tek istekte kaydeder (toplu yoklama)
+    if ($action === 'save_many') {
+        if ($method !== 'POST') fail(405, 'method', 'POST gerekli.');
+        $items = $body['items'] ?? null;
+        if (!is_array($items) || !$items || count($items) > 400) fail(400, 'invalid', 'Geçersiz kayıt.');
+        $data = read_store($dataFile, []);
+        foreach ($items as $it) {
+            $col = is_array($it) ? ($it['collection'] ?? '') : '';
+            $id = is_array($it) ? ($it['id'] ?? '') : '';
+            $value = is_array($it) ? ($it['value'] ?? null) : null;
+            if (!in_array($col, ['overrides', 'monthlyPayments'], true) || !valid_id($id) || !is_array($value)) {
+                fail(400, 'invalid', 'Geçersiz kayıt.');
+            }
+            $data[$col] = (array)($data[$col] ?? []);
+            $data[$col][$id] = $value;
+        }
+        daily_backup($DATA_DIR);
+        write_store($dataFile, $data);
+        respond(200, ['ok' => true]);
+    }
+
     if ($action === 'save') {
         if ($method !== 'POST') fail(405, 'method', 'POST gerekli.');
         $col = $body['collection'] ?? '';
