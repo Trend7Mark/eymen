@@ -2,11 +2,11 @@
 // Uygulama dosyaları (sayfa, görseller, kodlar) önbelleğe alınır, böylece uygulama hızlı açılır.
 // Veriler (api/) ve kişisel bilgiler ASLA önbelleğe alınmaz; her zaman sunucudan okunur.
 
-const CACHE = 'reha-takip-v5';
+const CACHE = 'reha-takip-v6';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(['./manifest.webmanifest', './icons/icon-192.png']))
+    caches.open(CACHE).then((cache) => cache.addAll(['./manifest.webmanifest', './icons/icon-192-v2.png']))
   );
   self.skipWaiting();
 });
