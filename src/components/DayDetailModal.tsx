@@ -137,8 +137,13 @@ export const DayDetailModal: React.FC<DayDetailModalProps> = ({
 
   const handleTherapyTypeChange = (sessionId: string, therapyType: string) => {
     setSessions((prev) =>
-      prev.map((s) => (s.id === sessionId ? { ...s, therapyType } : s))
+      prev.map((s) => (s.id === sessionId ? { ...s, therapyType, feeOverride: undefined } : s)) // ücret yeni alana göre belirlensin
     );
+  };
+
+  const handleFeeChange = (sessionId: string, value: string) => {
+    const fee = value === '' ? undefined : Math.max(0, Number(value));
+    setSessions((prev) => prev.map((s) => (s.id === sessionId ? { ...s, feeOverride: fee } : s)));
   };
 
   const handleTypeChange = (sessionId: string, type: SessionType) => {
@@ -506,6 +511,33 @@ export const DayDetailModal: React.FC<DayDetailModalProps> = ({
                         )}
                       </div>
                     </div>
+
+                    {/* Bu derse özel ücret */}
+                    {s.type === 'ozel' && !isMakeup && config && (
+                      <div>
+                        <label htmlFor={`ucret-${s.id}`} className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                          Bu dersin ücreti (TL)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            id={`ucret-${s.id}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            step={50}
+                            value={s.feeOverride ?? ''}
+                            placeholder={String(getSessionFee(day.dateStr, { ...s, feeOverride: undefined }, config))}
+                            onChange={(e) => handleFeeChange(s.id, e.target.value)}
+                            className="w-28 px-2 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-100"
+                          />
+                          <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                            {s.feeOverride === undefined || s.feeOverride === null
+                              ? 'Terapi alanına göre belirlendi. Farklıysa yazın.'
+                              : 'Elle yazıldı. Silerseniz terapi alanına göre belirlenir.'}
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Telafi Scheduling Box for Canceled / Sick / Snow Holiday / Postponed / Makeup Sessions */}
                     {(isCanceledOrRescheduled(s.status) || s.status === 'telafi' || s.needsMakeup === true) && (

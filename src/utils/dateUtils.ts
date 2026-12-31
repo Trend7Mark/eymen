@@ -552,15 +552,23 @@ export function calculateRangeSummary(
 /**
  * Bir özel dersin ücreti:
  *  1) Derse tek tek yazılmış ücret (feeOverride),
- *  2) yoksa haftalık programda aynı gün ve saatteki özel dersin ücreti (fee; feeFrom tarihinden itibaren),
- *  3) yoksa genel seans ücreti (config.sessionFee).
+ *  2) yoksa haftalık programda aynı gün, saat ve terapi alanındaki özel dersin ücreti,
+ *  3) yoksa (ders o gün için değişmişse) programda aynı terapi alanındaki başka bir özel dersin ücreti,
+ *  4) yoksa genel seans ücreti (config.sessionFee).
+ * Programdaki ücretler feeFrom tarihinden itibaren geçerlidir.
  */
 export function getSessionFee(dateStr: string, s: DaySession, config: ProgramConfig): number {
   if (s.feeOverride !== undefined && s.feeOverride !== null) return s.feeOverride;
   const dow = parseDateKey(dateStr).getDay();
-  const t = config.templates.find(
-    (x) => x.type === 'ozel' && x.dayOfWeek === dow && x.startTime === s.time && typeof x.fee === 'number' && (!x.feeFrom || dateStr >= x.feeFrom)
+  const priced = config.templates.filter(
+    (x) =>
+      x.type === 'ozel' &&
+      typeof x.fee === 'number' &&
+      (!x.feeFrom || dateStr >= x.feeFrom) &&
+      (!s.therapyType || !x.therapyCategory || x.therapyCategory === s.therapyType)
   );
+  const slot = priced.find((x) => x.dayOfWeek === dow && x.startTime === s.time);
+  const t = slot || (s.therapyType ? priced.find((x) => x.therapyCategory === s.therapyType) : undefined);
   return t ? (t.fee as number) : config.sessionFee;
 }
 
